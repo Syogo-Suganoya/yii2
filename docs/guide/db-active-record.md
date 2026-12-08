@@ -497,7 +497,9 @@ information from [database table schema](db-dao.md#database-schema). This allows
 declared as integer to be populated in ActiveRecord instance with PHP integer, boolean with boolean and so on.
 However, typecasting mechanism has several limitations:
 
-* Float values are not be converted and will be represented as strings, otherwise they may loose precision.
+* Values of columns declared as `float` or `double` (including `real`) are converted to PHP float. Values of columns
+  declared as `decimal`, `numeric` or `money` are not converted and will be represented as strings, otherwise they may
+  lose precision.
 * Conversion of the integer values depends on the integer capacity of the operation system you use. In particular:
   values of column declared as 'unsigned integer' or 'big integer' will be converted to PHP integer only at 64-bit
   operation system, while on 32-bit ones - they will be represented as strings.
