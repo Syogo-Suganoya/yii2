@@ -317,6 +317,18 @@ class Validator extends Component
     /**
      * Validates a given value.
      * You may use this method to validate a value out of the context of a data model.
+     *
+     * Note that default error messages are usually set up in [[init()]] depending on the validator configuration.
+     * Therefore, the validator properties should be configured when creating the validator rather than after
+     * it is created, otherwise the error message may be empty. For example:
+     *
+     * ```php
+     * $validator = new \yii\validators\NumberValidator(['min' => 2]);
+     * if (!$validator->validate(1, $error)) {
+     *     echo $error; // "the input value must be no less than 2."
+     * }
+     * ```
+     *
      * @param mixed $value the data value to be validated.
      * @param string|null $error the error message to be returned, if the validation fails.
      * @return bool whether the data is valid.

@@ -36,11 +36,19 @@ class NumberValidator extends Validator
     public $integerOnly = false;
     /**
      * @var int|float|null upper limit of the number. Defaults to null, meaning no upper limit.
+     *
+     * Note that the default value of [[tooBig]] is only set in [[init()]] when this property is set.
+     * Set this property when creating the validator, not after it is created.
+     *
      * @see tooBig for the customized message used when the number is too big.
      */
     public $max;
     /**
      * @var int|float|null lower limit of the number. Defaults to null, meaning no lower limit.
+     *
+     * Note that the default value of [[tooSmall]] is only set in [[init()]] when this property is set.
+     * Set this property when creating the validator, not after it is created.
+     *
      * @see tooSmall for the customized message used when the number is too small.
      */
     public $min;
