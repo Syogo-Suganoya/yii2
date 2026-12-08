@@ -36,19 +36,11 @@ class NumberValidator extends Validator
     public $integerOnly = false;
     /**
      * @var int|float|null upper limit of the number. Defaults to null, meaning no upper limit.
-     *
-     * Note that the default value of [[tooBig]] is only set in [[init()]] when this property is set.
-     * Set this property when creating the validator, not after it is created.
-     *
      * @see tooBig for the customized message used when the number is too big.
      */
     public $max;
     /**
      * @var int|float|null lower limit of the number. Defaults to null, meaning no lower limit.
-     *
-     * Note that the default value of [[tooSmall]] is only set in [[init()]] when this property is set.
-     * Set this property when creating the validator, not after it is created.
-     *
      * @see tooSmall for the customized message used when the number is too small.
      */
     public $min;
@@ -111,10 +103,10 @@ class NumberValidator extends Validator
                 $this->addError($model, $attribute, $this->message);
             }
             if ($this->min !== null && $value < $this->min) {
-                $this->addError($model, $attribute, $this->tooSmall, ['min' => $this->min]);
+                $this->addError($model, $attribute, $this->getTooSmallMessage(), ['min' => $this->min]);
             }
             if ($this->max !== null && $value > $this->max) {
-                $this->addError($model, $attribute, $this->tooBig, ['max' => $this->max]);
+                $this->addError($model, $attribute, $this->getTooBigMessage(), ['max' => $this->max]);
             }
         }
     }
@@ -136,13 +128,33 @@ class NumberValidator extends Validator
             if (!preg_match($pattern, StringHelper::normalizeNumber($sample))) {
                 return [$this->message, []];
             } elseif ($this->min !== null && $sample < $this->min) {
-                return [$this->tooSmall, ['min' => $this->min]];
+                return [$this->getTooSmallMessage(), ['min' => $this->min]];
             } elseif ($this->max !== null && $sample > $this->max) {
-                return [$this->tooBig, ['max' => $this->max]];
+                return [$this->getTooBigMessage(), ['max' => $this->max]];
             }
         }
 
         return null;
+    }
+
+    /**
+     * Returns the error message used when the value is smaller than [[min]].
+     * Falls back to the default message if [[tooSmall]] is not set, e.g. when [[min]] is set after [[init()]].
+     * @return string
+     */
+    private function getTooSmallMessage()
+    {
+        return $this->tooSmall !== null ? $this->tooSmall : Yii::t('yii', '{attribute} must be no less than {min}.');
+    }
+
+    /**
+     * Returns the error message used when the value is bigger than [[max]].
+     * Falls back to the default message if [[tooBig]] is not set, e.g. when [[max]] is set after [[init()]].
+     * @return string
+     */
+    private function getTooBigMessage()
+    {
+        return $this->tooBig !== null ? $this->tooBig : Yii::t('yii', '{attribute} must be no greater than {max}.');
     }
 
     /**
@@ -185,7 +197,7 @@ class NumberValidator extends Validator
             // ensure numeric value to make javascript comparison equal to PHP comparison
             // https://github.com/yiisoft/yii2/issues/3118
             $options['min'] = is_string($this->min) ? (float) $this->min : $this->min;
-            $options['tooSmall'] = $this->formatMessage($this->tooSmall, [
+            $options['tooSmall'] = $this->formatMessage($this->getTooSmallMessage(), [
                 'attribute' => $label,
                 'min' => $this->min,
             ]);
@@ -194,7 +206,7 @@ class NumberValidator extends Validator
             // ensure numeric value to make javascript comparison equal to PHP comparison
             // https://github.com/yiisoft/yii2/issues/3118
             $options['max'] = is_string($this->max) ? (float) $this->max : $this->max;
-            $options['tooBig'] = $this->formatMessage($this->tooBig, [
+            $options['tooBig'] = $this->formatMessage($this->getTooBigMessage(), [
                 'attribute' => $label,
                 'max' => $this->max,
             ]);

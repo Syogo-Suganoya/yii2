@@ -320,7 +320,7 @@ class Validator extends Component
      *
      * Note that default error messages are usually set up in [[init()]] depending on the validator configuration.
      * Therefore, the validator properties should be configured when creating the validator rather than after
-     * it is created, otherwise the error message may be empty. For example:
+     * it is created, otherwise the default error message may not be set. For example:
      *
      * ```php
      * $validator = new \yii\validators\NumberValidator(['min' => 2]);

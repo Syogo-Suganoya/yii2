@@ -271,6 +271,49 @@ class NumberValidatorTest extends TestCase
         $this->assertSame('the input value must be an integer.', $error);
     }
 
+    public function testValidateValueWithMinMaxSetAfterCreation(): void
+    {
+        $val = new NumberValidator();
+        $val->min = 2;
+        $val->max = 10;
+
+        $this->assertNull($val->tooSmall);
+        $this->assertNull($val->tooBig);
+        $this->assertFalse($val->validate(1, $error));
+        $this->assertSame('the input value must be no less than 2.', $error);
+        $this->assertFalse($val->validate(11, $error));
+        $this->assertSame('the input value must be no greater than 10.', $error);
+        $this->assertTrue($val->validate(5));
+    }
+
+    public function testValidateAttributeWithMinMaxSetAfterCreation(): void
+    {
+        $val = new NumberValidator();
+        $val->min = 2;
+        $val->max = 10;
+
+        $model = new FakedValidationModel();
+        $model->attr_number = 1;
+        $val->validateAttribute($model, 'attr_number');
+        $this->assertSame('attr_number must be no less than 2.', $model->getFirstError('attr_number'));
+
+        $model = new FakedValidationModel();
+        $model->attr_number = 11;
+        $val->validateAttribute($model, 'attr_number');
+        $this->assertSame('attr_number must be no greater than 10.', $model->getFirstError('attr_number'));
+    }
+
+    public function testGetClientOptionsWithMinMaxSetAfterCreation(): void
+    {
+        $val = new NumberValidator();
+        $val->min = 2;
+        $val->max = 10;
+
+        $options = $val->getClientOptions(new FakedValidationModel(), 'attr_number');
+        $this->assertSame('attr_number must be no less than 2.', $options['tooSmall']);
+        $this->assertSame('attr_number must be no greater than 10.', $options['tooBig']);
+    }
+
     public function testValidateValueMax(): void
     {
         $val = new NumberValidator(['max' => 1.25]);
