@@ -40,6 +40,44 @@ class DateValidatorTest extends TestCase
         IntlTestHelper::resetIntlStatus();
     }
 
+    public function testValidateValueWithMinMaxSetAfterCreation(): void
+    {
+        $this->mockApplication([
+            'timeZone' => 'UTC',
+            'language' => 'en-US',
+        ]);
+        $val = new DateValidator(['format' => 'php:Y-m-d']);
+        $val->min = 1577836800; // 2020-01-01
+        $val->max = 1609372800; // 2020-12-31
+        $this->assertNull($val->tooSmall);
+        $this->assertNull($val->tooBig);
+        $this->assertFalse($val->validate('2019-12-31', $error));
+        $this->assertSame('the input value must be no less than 1577836800.', $error);
+        $this->assertFalse($val->validate('2021-01-01', $error));
+        $this->assertSame('the input value must be no greater than 1609372800.', $error);
+        $this->assertTrue($val->validate('2020-06-15'));
+    }
+
+    public function testValidateAttributeWithMinMaxSetAfterCreation(): void
+    {
+        $this->mockApplication([
+            'timeZone' => 'UTC',
+            'language' => 'en-US',
+        ]);
+        $val = new DateValidator(['format' => 'php:Y-m-d']);
+        $val->min = 1577836800; // 2020-01-01
+        $val->max = 1609372800; // 2020-12-31
+        $val->minString = '2020-01-01';
+
+        $model = FakedValidationModel::createWithAttributes(['attr_date' => '2019-12-31']);
+        $val->validateAttribute($model, 'attr_date');
+        $this->assertSame('attr_date must be no less than 2020-01-01.', $model->getFirstError('attr_date'));
+
+        $model = FakedValidationModel::createWithAttributes(['attr_date' => '2021-01-01']);
+        $val->validateAttribute($model, 'attr_date');
+        $this->assertSame('attr_date must be no greater than 1609372800.', $model->getFirstError('attr_date'));
+    }
+
     public function testEnsureMessageIsSet(): void
     {
         $val = new DateValidator();

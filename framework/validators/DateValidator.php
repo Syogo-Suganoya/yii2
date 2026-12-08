@@ -277,6 +277,46 @@ class DateValidator extends Validator
     }
 
     /**
+     * Returns the error message used when the value is smaller than [[min]].
+     * Falls back to the default message if [[tooSmall]] is not set, e.g. when [[min]] is set after [[init()]].
+     * @return string
+     */
+    private function getTooSmallMessage()
+    {
+        return $this->tooSmall !== null ? $this->tooSmall : Yii::t('yii', '{attribute} must be no less than {min}.');
+    }
+
+    /**
+     * Returns the error message used when the value is bigger than [[max]].
+     * Falls back to the default message if [[tooBig]] is not set, e.g. when [[max]] is set after [[init()]].
+     * @return string
+     */
+    private function getTooBigMessage()
+    {
+        return $this->tooBig !== null ? $this->tooBig : Yii::t('yii', '{attribute} must be no greater than {max}.');
+    }
+
+    /**
+     * Returns the value of the lower limit to display in the error message.
+     * Falls back to [[min]] if [[minString]] is empty, e.g. when [[min]] is set after [[init()]].
+     * @return string
+     */
+    private function getMinString()
+    {
+        return $this->minString !== null && $this->minString !== '' ? $this->minString : (string) $this->min;
+    }
+
+    /**
+     * Returns the value of the upper limit to display in the error message.
+     * Falls back to [[max]] if [[maxString]] is empty, e.g. when [[max]] is set after [[init()]].
+     * @return string
+     */
+    private function getMaxString()
+    {
+        return $this->maxString !== null && $this->maxString !== '' ? $this->maxString : (string) $this->max;
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function validateAttribute($model, $attribute)
@@ -302,9 +342,9 @@ class DateValidator extends Validator
             }
             $this->addError($model, $attribute, $this->message, []);
         } elseif ($this->min !== null && $timestamp < $this->min) {
-            $this->addError($model, $attribute, $this->tooSmall, ['min' => $this->minString]);
+            $this->addError($model, $attribute, $this->getTooSmallMessage(), ['min' => $this->getMinString()]);
         } elseif ($this->max !== null && $timestamp > $this->max) {
-            $this->addError($model, $attribute, $this->tooBig, ['max' => $this->maxString]);
+            $this->addError($model, $attribute, $this->getTooBigMessage(), ['max' => $this->getMaxString()]);
         } elseif ($this->timestampAttribute !== null) {
             if ($this->timestampAttributeFormat === null) {
                 $model->{$this->timestampAttribute} = $timestamp;
@@ -323,9 +363,9 @@ class DateValidator extends Validator
         if ($timestamp === false) {
             return [$this->message, []];
         } elseif ($this->min !== null && $timestamp < $this->min) {
-            return [$this->tooSmall, ['min' => $this->minString]];
+            return [$this->getTooSmallMessage(), ['min' => $this->getMinString()]];
         } elseif ($this->max !== null && $timestamp > $this->max) {
-            return [$this->tooBig, ['max' => $this->maxString]];
+            return [$this->getTooBigMessage(), ['max' => $this->getMaxString()]];
         }
 
         return null;

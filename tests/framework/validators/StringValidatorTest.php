@@ -89,6 +89,60 @@ class StringValidatorTest extends TestCase
         $this->assertFalse($val->validate(str_repeat('b', 25)));
     }
 
+    public function testValidateValueWithMinMaxLengthSetAfterCreation(): void
+    {
+        $val = new StringValidator();
+        $val->min = 3;
+        $val->max = 5;
+        $this->assertNull($val->tooShort);
+        $this->assertNull($val->tooLong);
+        $this->assertFalse($val->validate('ab', $error));
+        $this->assertSame('the input value should contain at least 3 characters.', $error);
+        $this->assertFalse($val->validate('abcdef', $error));
+        $this->assertSame('the input value should contain at most 5 characters.', $error);
+        $this->assertTrue($val->validate('abcd'));
+
+        $val = new StringValidator();
+        $val->length = 3;
+        $this->assertNull($val->notEqual);
+        $this->assertFalse($val->validate('ab', $error));
+        $this->assertSame('the input value should contain 3 characters.', $error);
+        $this->assertTrue($val->validate('abc'));
+    }
+
+    public function testValidateAttributeWithMinMaxLengthSetAfterCreation(): void
+    {
+        $val = new StringValidator();
+        $val->min = 3;
+        $model = FakedValidationModel::createWithAttributes(['attr_str' => 'ab']);
+        $val->validateAttribute($model, 'attr_str');
+        $this->assertSame('attr_str should contain at least 3 characters.', $model->getFirstError('attr_str'));
+
+        $val = new StringValidator();
+        $val->max = 3;
+        $model = FakedValidationModel::createWithAttributes(['attr_str' => 'abcd']);
+        $val->validateAttribute($model, 'attr_str');
+        $this->assertSame('attr_str should contain at most 3 characters.', $model->getFirstError('attr_str'));
+
+        $val = new StringValidator();
+        $val->length = 3;
+        $model = FakedValidationModel::createWithAttributes(['attr_str' => 'ab']);
+        $val->validateAttribute($model, 'attr_str');
+        $this->assertSame('attr_str should contain 3 characters.', $model->getFirstError('attr_str'));
+    }
+
+    public function testGetClientOptionsWithMinMaxLengthSetAfterCreation(): void
+    {
+        $val = new StringValidator();
+        $val->min = 3;
+        $val->max = 5;
+        $val->length = 4;
+        $options = $val->getClientOptions(new FakedValidationModel(), 'attr_str');
+        $this->assertSame('attr_str should contain at least 3 characters.', $options['tooShort']);
+        $this->assertSame('attr_str should contain at most 5 characters.', $options['tooLong']);
+        $this->assertSame('attr_str should contain 4 characters.', $options['notEqual']);
+    }
+
     public function testValidateAttribute(): void
     {
         $val = new StringValidator();
