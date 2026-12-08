@@ -157,6 +157,11 @@ class Sort extends BaseObject
      * ]
      * ```
      *
+     * Note that the default order is only applied when [[sortParam]] is absent from [[params]].
+     * If [[sortParam]] is present but empty (e.g. `?sort=`), it means that sorting has been explicitly
+     * switched off (for example, by a multi-sort link that removes the last sorted attribute),
+     * so the default order is not applied and no sorting is performed.
+     *
      * @see attributeOrders
      */
     public $defaultOrder;
@@ -257,6 +262,10 @@ class Sort extends BaseObject
 
     /**
      * Returns the currently requested sort information.
+     *
+     * If [[sortParam]] is absent from [[params]], [[defaultOrder]] is returned. If it is present but
+     * empty, sorting is considered to be explicitly switched off and an empty array is returned.
+     *
      * @param bool $recalculate whether to recalculate the sort directions
      * @return array sort directions indexed by attribute names.
      * Sort direction can be either `SORT_ASC` for ascending order or

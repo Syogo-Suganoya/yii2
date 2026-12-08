@@ -81,6 +81,26 @@ class SortTest extends TestCase
         $this->assertEquals(SORT_ASC, $orders['age']);
     }
 
+    /**
+     * An empty sort param means sorting was explicitly switched off (e.g. by a multi-sort link),
+     * so the default order must not be applied, while an absent sort param falls back to the default order.
+     */
+    public function testGetAttributeOrdersWithEmptySortParamDoesNotApplyDefaultOrder(): void
+    {
+        $sort = new Sort([
+            'attributes' => ['age', 'name'],
+            'params' => [
+                'sort' => '',
+            ],
+            'defaultOrder' => ['age' => SORT_DESC],
+        ]);
+
+        $this->assertSame([], $sort->getAttributeOrders());
+
+        $sort->params = [];
+        $this->assertSame(['age' => SORT_DESC], $sort->getAttributeOrders(true));
+    }
+
     public function testGetAttributeOrder(): void
     {
         $sort = new Sort([
