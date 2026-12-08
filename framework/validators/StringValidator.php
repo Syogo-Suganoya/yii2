@@ -107,6 +107,36 @@ class StringValidator extends Validator
     }
 
     /**
+     * Returns the error message used when the length of the value is smaller than [[min]].
+     * Falls back to the default message if [[tooShort]] is not set, e.g. when [[min]] is set after [[init()]].
+     * @return string
+     */
+    private function getTooShortMessage()
+    {
+        return $this->tooShort !== null ? $this->tooShort : Yii::t('yii', '{attribute} should contain at least {min, number} {min, plural, one{character} other{characters}}.');
+    }
+
+    /**
+     * Returns the error message used when the length of the value is greater than [[max]].
+     * Falls back to the default message if [[tooLong]] is not set, e.g. when [[max]] is set after [[init()]].
+     * @return string
+     */
+    private function getTooLongMessage()
+    {
+        return $this->tooLong !== null ? $this->tooLong : Yii::t('yii', '{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.');
+    }
+
+    /**
+     * Returns the error message used when the length of the value is not equal to [[length]].
+     * Falls back to the default message if [[notEqual]] is not set, e.g. when [[length]] is set after [[init()]].
+     * @return string
+     */
+    private function getNotEqualMessage()
+    {
+        return $this->notEqual !== null ? $this->notEqual : Yii::t('yii', '{attribute} should contain {length, number} {length, plural, one{character} other{characters}}.');
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function validateAttribute($model, $attribute)
@@ -124,13 +154,13 @@ class StringValidator extends Validator
         $length = mb_strlen($value, $this->encoding);
 
         if ($this->min !== null && $length < $this->min) {
-            $this->addError($model, $attribute, $this->tooShort, ['min' => $this->min]);
+            $this->addError($model, $attribute, $this->getTooShortMessage(), ['min' => $this->min]);
         }
         if ($this->max !== null && $length > $this->max) {
-            $this->addError($model, $attribute, $this->tooLong, ['max' => $this->max]);
+            $this->addError($model, $attribute, $this->getTooLongMessage(), ['max' => $this->max]);
         }
         if ($this->length !== null && $length !== $this->length) {
-            $this->addError($model, $attribute, $this->notEqual, ['length' => $this->length]);
+            $this->addError($model, $attribute, $this->getNotEqualMessage(), ['length' => $this->length]);
         }
     }
 
@@ -150,13 +180,13 @@ class StringValidator extends Validator
         $length = mb_strlen($value, $this->encoding);
 
         if ($this->min !== null && $length < $this->min) {
-            return [$this->tooShort, ['min' => $this->min]];
+            return [$this->getTooShortMessage(), ['min' => $this->min]];
         }
         if ($this->max !== null && $length > $this->max) {
-            return [$this->tooLong, ['max' => $this->max]];
+            return [$this->getTooLongMessage(), ['max' => $this->max]];
         }
         if ($this->length !== null && $length !== $this->length) {
-            return [$this->notEqual, ['length' => $this->length]];
+            return [$this->getNotEqualMessage(), ['length' => $this->length]];
         }
 
         return null;
@@ -188,21 +218,21 @@ class StringValidator extends Validator
 
         if ($this->min !== null) {
             $options['min'] = $this->min;
-            $options['tooShort'] = $this->formatMessage($this->tooShort, [
+            $options['tooShort'] = $this->formatMessage($this->getTooShortMessage(), [
                 'attribute' => $label,
                 'min' => $this->min,
             ]);
         }
         if ($this->max !== null) {
             $options['max'] = $this->max;
-            $options['tooLong'] = $this->formatMessage($this->tooLong, [
+            $options['tooLong'] = $this->formatMessage($this->getTooLongMessage(), [
                 'attribute' => $label,
                 'max' => $this->max,
             ]);
         }
         if ($this->length !== null) {
             $options['is'] = $this->length;
-            $options['notEqual'] = $this->formatMessage($this->notEqual, [
+            $options['notEqual'] = $this->formatMessage($this->getNotEqualMessage(), [
                 'attribute' => $label,
                 'length' => $this->length,
             ]);
