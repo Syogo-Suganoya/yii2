@@ -251,6 +251,21 @@ class NumberValidatorTest extends TestCase
         $this->restoreLocale();
     }
 
+    public function testValidateValueMinMaxWithLocaleWhereDecimalPointIsComma(): void
+    {
+        $this->setCommaDecimalLocale();
+
+        $val = new NumberValidator(['min' => 10, 'max' => 20]);
+        $this->assertTrue($val->validate('10,5'));
+        $this->assertTrue($val->validate('19,5'));
+        $this->assertFalse($val->validate('9,5', $error));
+        $this->assertSame('the input value must be no less than 10.', $error);
+        $this->assertFalse($val->validate('20,5', $error));
+        $this->assertSame('the input value must be no greater than 20.', $error);
+
+        $this->restoreLocale();
+    }
+
     public function testValidateValueMin(): void
     {
         $val = new NumberValidator(['min' => 1]);
@@ -481,6 +496,30 @@ class NumberValidatorTest extends TestCase
         $this->assertFalse($model->hasErrors('attr_number'));
 
         $this->setCommaDecimalLocale();
+        $val->validateAttribute($model, 'attr_number');
+        $this->assertFalse($model->hasErrors('attr_number'));
+
+        $this->restoreLocale();
+    }
+
+    public function testValidateAttributeMinMaxWithLocaleWhereDecimalPointIsComma(): void
+    {
+        $this->setCommaDecimalLocale();
+
+        $val = new NumberValidator(['min' => 10, 'max' => 20]);
+        $model = new FakedValidationModel();
+
+        $model->attr_number = '9,5';
+        $val->validateAttribute($model, 'attr_number');
+        $this->assertSame('attr_number must be no less than 10.', $model->getFirstError('attr_number'));
+
+        $model->clearErrors();
+        $model->attr_number = '20,5';
+        $val->validateAttribute($model, 'attr_number');
+        $this->assertSame('attr_number must be no greater than 20.', $model->getFirstError('attr_number'));
+
+        $model->clearErrors();
+        $model->attr_number = '15,5';
         $val->validateAttribute($model, 'attr_number');
         $this->assertFalse($model->hasErrors('attr_number'));
 
