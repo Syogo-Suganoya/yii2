@@ -66,6 +66,18 @@ class Customer extends ActiveRecord
         return $this->hasMany(Order::class, ['customer_id' => 'id'])->orderBy('[[id]]');
     }
 
+    public function getOrdersWithUnqualifiedOnCondition()
+    {
+        // `id` exists in both `customer` and `order` tables
+        return $this->hasMany(Order::class, ['customer_id' => 'id'])->onCondition(['id' => [2, 3]]);
+    }
+
+    public function getOrdersWithUnqualifiedOperatorOnCondition()
+    {
+        return $this->hasMany(Order::class, ['customer_id' => 'id'])
+            ->onCondition(['and', ['>=', 'id', 2], ['not', ['id' => 3]]]);
+    }
+
     public function getExpensiveOrders()
     {
         return $this->hasMany(Order::class, ['customer_id' => 'id'])->andWhere('[[total]] > 50')->orderBy('id');

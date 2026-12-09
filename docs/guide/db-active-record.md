@@ -1256,6 +1256,9 @@ Note that this differs from our earlier example which only brings back customers
   the condition will be put in the `ON` part if the query involves a JOIN query. If the query does not involve
   JOIN, the on-condition will be automatically appended to the `WHERE` part of the query.
   Thus it may only contain conditions including columns of the related table.
+  When the relation is joined, plain column names in a condition in hash format or operator format
+  (e.g. `['status' => Order::STATUS_ACTIVE]`) are prefixed with the table name or the alias of the related table,
+  so the condition keeps working when the related table is joined with an [alias](#relation-table-aliases).
 
 #### Relation table aliases <span id="relation-table-aliases"></span>
 
