@@ -563,6 +563,47 @@ abstract class BaseMessageControllerTest extends TestCase
     }
 
     /**
+     * Extracted messages must be the same strings that are passed to the translator at run time,
+     * so escape sequences must be handled the way PHP handles them for each kind of string literal.
+     */
+    public function testCreateTranslationWithEscapeSequences(): void
+    {
+        $category = 'test.escape';
+        $sourceFileContent = <<<'PHP'
+Yii::t('test.escape', 'single \t quoted');
+Yii::t('test.escape', 'c:\new\dir');
+Yii::t('test.escape', 'it\'s a back\\slash');
+Yii::t('test.escape', "double \t quoted");
+Yii::t('test.escape', "say \'hi\' \"there\" \$var");
+Yii::t('test.escape', "\x41\102 \u{263A}");
+Yii::t('test.escape', 'single \n' . " double \n");
+PHP;
+        $this->createSourceFile($sourceFileContent);
+
+        $this->saveConfigFile($this->getConfig());
+        $out = $this->runMessageControllerAction('extract', [$this->configFileName]);
+        $messages = $this->loadMessages($category);
+
+        $expectedMessages = [
+            'single \t quoted',
+            'c:\new\dir',
+            "it's a back\\slash",
+            "double \t quoted",
+            'say \\\'hi\\\' "there" $var',
+            "AB \u{263A}",
+            "single \\n double \n",
+        ];
+        foreach ($expectedMessages as $expectedMessage) {
+            $this->assertArrayHasKey(
+                $expectedMessage,
+                $messages,
+                '"' . addcslashes($expectedMessage, "\0..\37\\") . "\" is missing in translation file. Command output:\n\n{$out}",
+            );
+        }
+        $this->assertCount(count($expectedMessages), $messages);
+    }
+
+    /**
      * Ensure empty-string messages are still extracted with the null-sentinel guard.
      */
     public function testCreateTranslationWithEmptyStringMessage(): void

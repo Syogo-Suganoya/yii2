@@ -557,11 +557,10 @@ EOD;
                         // end of translator call or end of something that we can't extract
                         if (isset($buffer[0][0], $buffer[1], $buffer[2][0]) && $buffer[0][0] === T_CONSTANT_ENCAPSED_STRING && $buffer[1] === ',' && $buffer[2][0] === T_CONSTANT_ENCAPSED_STRING) {
                             // is valid call we can extract
-                            $category = stripcslashes($buffer[0][1]);
-                            $category = mb_substr($category, 1, -1);
+                            $category = $this->decodeStringToken($buffer[0][1]);
 
                             if (!$this->isCategoryIgnored($category, $ignoreCategories)) {
-                                $fullMessage = mb_substr($buffer[2][1], 1, -1);
+                                $fullMessage = $this->decodeStringToken($buffer[2][1]);
                                 $i = 3;
                                 while ($i < count($buffer) - 1 && !is_array($buffer[$i]) && $buffer[$i] === '.') {
                                     if (!is_array($buffer[$i + 1]) || $buffer[$i + 1][0] !== T_CONSTANT_ENCAPSED_STRING) {
@@ -573,13 +572,12 @@ EOD;
                                         $fullMessage = null;
                                         break;
                                     }
-                                    $fullMessage .= mb_substr($buffer[$i + 1][1], 1, -1);
+                                    $fullMessage .= $this->decodeStringToken($buffer[$i + 1][1]);
                                     $i += 2;
                                 }
 
                                 if ($fullMessage !== null) {
-                                    $message = stripcslashes($fullMessage);
-                                    $messages[$category][] = $message;
+                                    $messages[$category][] = $fullMessage;
                                 }
                             }
 
@@ -679,6 +677,50 @@ EOD;
         }
 
         return false;
+    }
+
+    /**
+     * Returns the value of a string literal token (`T_CONSTANT_ENCAPSED_STRING`) as PHP evaluates it.
+     *
+     * In a single-quoted string only `\\` and `\'` are escape sequences, while a double-quoted string
+     * supports `\n`, `\r`, `\t`, `\v`, `\e`, `\f`, `\\`, `\$`, `\"`, octal, `\x` and `\u{}` escape sequences.
+     * Any other backslash is kept as is, so that the extracted message is the same string that is passed
+     * to the translator at run time.
+     *
+     * @param string $token the string literal including its quotes, e.g. `'a\tb'` or `"a\tb"`.
+     * @return string the value of the string literal.
+     */
+    private function decodeStringToken($token)
+    {
+        if ($token[0] === 'b' || $token[0] === 'B') {
+            // binary string prefix, e.g. b'message'
+            $token = substr($token, 1);
+        }
+        $quote = $token[0];
+        $value = substr($token, 1, -1);
+
+        if ($quote === "'") {
+            return preg_replace('/\\\\([\\\\\'])/', '$1', $value);
+        }
+
+        return preg_replace_callback(
+            '/\\\\(?:([nrtvef\\\\$"])|([0-7]{1,3})|x([0-9A-Fa-f]{1,2})|u\{([0-9A-Fa-f]+)\})/',
+            function ($matches) {
+                if ($matches[1] !== '') {
+                    $map = ['n' => "\n", 'r' => "\r", 't' => "\t", 'v' => "\v", 'e' => "\e", 'f' => "\f"];
+                    return isset($map[$matches[1]]) ? $map[$matches[1]] : $matches[1];
+                }
+                if ($matches[2] !== '') {
+                    return chr(octdec($matches[2]) & 0xFF);
+                }
+                if ($matches[3] !== '') {
+                    return chr(hexdec($matches[3]));
+                }
+
+                return mb_chr(hexdec($matches[4]), 'UTF-8');
+            },
+            $value
+        );
     }
 
     /**
