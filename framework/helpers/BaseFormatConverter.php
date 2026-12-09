@@ -237,7 +237,7 @@ class BaseFormatConverter
     public static function convertDatePhpToIcu($pattern)
     {
         // https://www.php.net/manual/en/function.date
-        $result = strtr($pattern, [
+        $map = [
             "'" => "''''",  // single `'` should be encoded as `''`, which internally should be encoded as `''''`
             // Day
             '\d' => "'d'",
@@ -321,7 +321,24 @@ class BaseFormatConverter
             '\U' => "'U'",
             'U' => '',      // Seconds since the Unix Epoch (January 1 1970 00:00:00 GMT)
             '\\\\' => '\\',
-        ]);
+        ];
+        // `date()` reads the pattern byte by byte, and a backslash escapes the byte after it
+        $result = preg_replace_callback('/\\\\?./s', function ($matches) use ($map) {
+            $token = $matches[0];
+            if (isset($map[$token])) {
+                return $map[$token];
+            }
+            if ($token[0] !== '\\' || strlen($token) === 1) {
+                return $token;
+            }
+            // other escaped characters are printed as is: letters have to be quoted in ICU, other characters do not
+            $char = $token[1];
+            if ($char === "'") {
+                return "''''";
+            }
+
+            return preg_match('/[a-zA-Z]/', $char) ? "'" . $char . "'" : $char;
+        }, $pattern);
 
         // remove `''` - they're result of consecutive escaped chars (`\A\B` will be `'A''B'`, but should be `'AB'`)
         // real `'` are encoded as `''''`

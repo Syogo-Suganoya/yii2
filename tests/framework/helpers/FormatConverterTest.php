@@ -492,6 +492,43 @@ class FormatConverterTest extends TestCase
         $this->assertEquals(date('c', $time), $formatter->asDatetime($time, 'php:c'));
     }
 
+    public static function providerForPHP2ICUEscapedCharacters(): array
+    {
+        return [
+            'escaped colon' => ['\M\:n', "'M':M"],
+            'escaped symbols' => ['H\h\[i\]\-\/\.\ \#', "HH'h'[mm]-/. #"],
+            'escaped digit' => ['\1\2Y', '12yyyy'],
+            'escaped single quote' => ["\\'", "''"],
+            'escaped single quote and letter' => ["\\'\\M", "'''M'"],
+            'escaped single quote inside escaped letters' => ["\\M\\'\\n", "'M''n'"],
+            'escaped letters that are not PHP format characters' => ['\C\E\k\q\x d', "'CEkqx' dd"],
+            'escaped backslash' => ['\\\\\:Y', '\\:yyyy'],
+            'escaped multibyte character' => ['\é d', 'é dd'],
+        ];
+    }
+
+    /**
+     * @dataProvider providerForPHP2ICUEscapedCharacters
+     */
+    public function testPhpToIcuEscapedCharacters($pattern, $expected): void
+    {
+        $this->assertSame($expected, FormatConverter::convertDatePhpToIcu($pattern));
+    }
+
+    public function testIntlIcuToPhpToIcuRoundTripWithEscapedCharacters(): void
+    {
+        $formatter = new Formatter(['locale' => 'en-US']);
+        foreach (["'M:'M", "'''M'", "''", "dd.MM.yyyy 'at' HH:mm"] as $format) {
+            $phpFormat = FormatConverter::convertDateIcuToPhp($format);
+            $this->assertSame(
+                $formatter->asDate('2014-8-24', $format),
+                $formatter->asDate('2014-8-24', 'php:' . $phpFormat),
+                "ICU format: $format, PHP format: $phpFormat"
+            );
+            $this->assertSame(date($phpFormat, mktime(0, 0, 0, 8, 24, 2014)), $formatter->asDate('2014-8-24', 'php:' . $phpFormat));
+        }
+    }
+
     public function testEscapedPhpToJuiMixedPatterns(): void
     {
         $this->assertEquals('dd-mm-yy', FormatConverter::convertDatePhpToJui('d-m-Y'));
