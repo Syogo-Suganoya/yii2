@@ -936,6 +936,44 @@ abstract class ActiveRecordTest extends DatabaseTestCase
         $this->assertEquals(2, $orders[0]->items[0]->category->id);
     }
 
+    public function testJoinWithUnqualifiedOnCondition(): void
+    {
+        // the columns of the ON condition are prefixed with the table name of the joined table
+        $query = Customer::find()->innerJoinWith('ordersWithUnqualifiedOnCondition', false)->distinct()->orderBy('customer.id');
+        $customers = $query->all();
+        $this->assertCount(1, $customers, $query->createCommand()->rawSql);
+        $this->assertEquals(2, $customers[0]->id);
+
+        // the columns of the ON condition are prefixed with the alias of the joined table
+        $query = Customer::find()->innerJoinWith('ordersWithUnqualifiedOnCondition o')->distinct()->orderBy('customer.id');
+        $customers = $query->all();
+        $this->assertCount(1, $customers, $query->createCommand()->rawSql);
+        $this->assertEquals(2, $customers[0]->id);
+        $this->assertTrue($customers[0]->isRelationPopulated('ordersWithUnqualifiedOnCondition'));
+        $this->assertCount(2, $customers[0]->ordersWithUnqualifiedOnCondition);
+
+        // operator format
+        $query = Customer::find()->innerJoinWith('ordersWithUnqualifiedOperatorOnCondition o', false)->orderBy('customer.id');
+        $customers = $query->all();
+        $this->assertCount(1, $customers, $query->createCommand()->rawSql);
+        $this->assertEquals(2, $customers[0]->id);
+
+        // the same table joined twice with different aliases
+        $query = Customer::find()
+            ->joinWith(['ordersWithUnqualifiedOnCondition o1', 'ordersWithUnqualifiedOperatorOnCondition o2'], false)
+            ->where(['o1.id' => 3])
+            ->andWhere(['o2.id' => 2]);
+        $customers = $query->all();
+        $this->assertCount(1, $customers, $query->createCommand()->rawSql);
+        $this->assertEquals(2, $customers[0]->id);
+
+        // lazy loading is not affected
+        $customer = Customer::findOne(2);
+        $this->assertCount(2, $customer->ordersWithUnqualifiedOnCondition);
+        $this->assertCount(1, $customer->ordersWithUnqualifiedOperatorOnCondition);
+        $this->assertCount(0, Customer::findOne(1)->ordersWithUnqualifiedOnCondition);
+    }
+
     public function testJoinWithSameTable(): void
     {
         // join with the same table but different aliases

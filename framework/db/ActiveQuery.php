@@ -665,7 +665,7 @@ class ActiveQuery extends Query implements ActiveQueryInterface
             }
             $on = implode(' AND ', $on);
             if (!empty($child->on)) {
-                $on = ['and', $on, $child->on];
+                $on = ['and', $on, $this->qualifyOnCondition($child->on, $childAlias)];
             }
         } else {
             $on = $child->on;
@@ -700,6 +700,74 @@ class ActiveQuery extends Query implements ActiveQueryInterface
     }
 
     /**
+     * Prefixes the column names in the ON condition of a joined relation with the alias of the joined table.
+     *
+     * Only plain column names (e.g. `status`) of a condition in hash format (e.g. `['status' => 1]`) or operator format
+     * (e.g. `['in', 'status', [1, 2]]`, also nested in `and`, `or` and `not`) are prefixed. Column names that already
+     * contain a table name or an alias (e.g. `order.status`), expressions and string conditions are kept as is.
+     * This allows the ON condition of a relation to be used when the related table is joined with an alias,
+     * or when it has columns with the same names as the other joined tables.
+     *
+     * @param string|array|ExpressionInterface $condition the ON condition.
+     * @param string $alias the alias of the joined table, quoted with `{{` and `}}`.
+     * @return string|array|ExpressionInterface the ON condition with prefixed column names.
+     */
+    private function qualifyOnCondition($condition, $alias)
+    {
+        if (!is_array($condition)) {
+            return $condition;
+        }
+
+        if (!isset($condition[0])) {
+            // hash format: 'column1' => 'value1', 'column2' => 'value2', ...
+            $qualified = [];
+            foreach ($condition as $column => $value) {
+                $qualified[$this->qualifyColumnName($column, $alias)] = $value;
+            }
+
+            return $qualified;
+        }
+
+        if (!is_string($condition[0])) {
+            return $condition;
+        }
+
+        // operator format: operator, operand 1, operand 2, ...
+        $operator = strtoupper($condition[0]);
+        if ($operator === 'AND' || $operator === 'OR' || $operator === 'NOT') {
+            for ($i = 1, $count = count($condition); $i < $count; $i++) {
+                $condition[$i] = $this->qualifyOnCondition($condition[$i], $alias);
+            }
+        } elseif (isset($condition[1])) {
+            if (is_array($condition[1])) {
+                // composite columns, e.g. ['in', ['id', 'name'], [...]]
+                foreach ($condition[1] as $key => $column) {
+                    $condition[1][$key] = $this->qualifyColumnName($column, $alias);
+                }
+            } else {
+                $condition[1] = $this->qualifyColumnName($condition[1], $alias);
+            }
+        }
+
+        return $condition;
+    }
+
+    /**
+     * Prefixes a plain column name with the given table alias.
+     * @param mixed $column the column name.
+     * @param string $alias the table alias, quoted with `{{` and `}}`.
+     * @return mixed the prefixed column name, or the given value if it is not a plain column name.
+     */
+    private function qualifyColumnName($column, $alias)
+    {
+        if (is_string($column) && preg_match('/^\w+$/', $column)) {
+            return $alias . '.[[' . $column . ']]';
+        }
+
+        return $column;
+    }
+
+    /**
      * Sets the ON condition for a relational query.
      * The condition will be used in the ON part when [[ActiveQuery::joinWith()]] is called.
      * Otherwise, the condition will be used in the WHERE part of a query.
@@ -717,6 +785,12 @@ class ActiveQuery extends Query implements ActiveQueryInterface
      * Note that this condition is applied in case of a join as well as when fetching the related records.
      * Thus only fields of the related table can be used in the condition. Trying to access fields of the primary
      * record will cause an error in a non-join-query.
+     *
+     * When the relation is joined with [[joinWith()]], plain column names in a condition in hash format or operator
+     * format (e.g. `active` above) are prefixed with the table name or the alias of the joined related table,
+     * so the condition still works when the related table is joined with an alias, or when the joined tables
+     * have columns with the same names. Column names that already contain a table name or an alias, expressions
+     * and string conditions are used as is.
      *
      * @param string|array $condition the ON condition. Please refer to [[Query::where()]] on how to specify this parameter.
      * @param array $params the parameters (name => value) to be bound to the query.

@@ -54,6 +54,12 @@ for both A and B.
 Upgrade from Yii 2.0.55
 -----------------------
 
+* When a relation is joined with `yii\db\ActiveQuery::joinWith()`, plain column names in its ON condition
+  (`yii\db\ActiveQuery::onCondition()`) in hash format or operator format are now prefixed with the table name
+  or the alias of the joined related table, e.g. `['status' => 1]` becomes `` `order`.`status` = 1 ``.
+  The ON condition may only contain columns of the related table, as it is also used in the `WHERE` part when the
+  relation is not joined. If you use a column of the primary table without a table name in the ON condition of a
+  joined relation, prefix it with the table name or the alias of the primary table explicitly.
 * When using multiple `\yii\db\Expression`s with the same parameter names in a query, the parameters are renamed to avoid clashes.
   If your code relies on inspecting the SQL created by the query builder, you might need to change it.
 * Client-side validation in `ActiveForm` triggered by a change, by the input losing focus, or by a manual
