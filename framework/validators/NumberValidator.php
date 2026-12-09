@@ -102,10 +102,11 @@ class NumberValidator extends Validator
             if (!preg_match($pattern, StringHelper::normalizeNumber($value))) {
                 $this->addError($model, $attribute, $this->message);
             }
-            if ($this->min !== null && $value < $this->min) {
+            $number = $this->normalizeForComparison($value);
+            if ($this->min !== null && $number < $this->min) {
                 $this->addError($model, $attribute, $this->tooSmall, ['min' => $this->min]);
             }
-            if ($this->max !== null && $value > $this->max) {
+            if ($this->max !== null && $number > $this->max) {
                 $this->addError($model, $attribute, $this->tooBig, ['max' => $this->max]);
             }
         }
@@ -127,14 +128,30 @@ class NumberValidator extends Validator
             $pattern = $this->integerOnly ? $this->integerPattern : $this->numberPattern;
             if (!preg_match($pattern, StringHelper::normalizeNumber($sample))) {
                 return [$this->message, []];
-            } elseif ($this->min !== null && $sample < $this->min) {
+            }
+            $number = $this->normalizeForComparison($sample);
+            if ($this->min !== null && $number < $this->min) {
                 return [$this->tooSmall, ['min' => $this->min]];
-            } elseif ($this->max !== null && $sample > $this->max) {
+            } elseif ($this->max !== null && $number > $this->max) {
                 return [$this->tooBig, ['max' => $this->max]];
             }
         }
 
         return null;
+    }
+
+    /**
+     * Returns the value to be compared with [[min]] and [[max]].
+     *
+     * A string value is normalized with [[StringHelper::normalizeNumber()]] so that a number written with
+     * the decimal separator of the current locale (e.g. `10,5` when the decimal separator is a comma)
+     * is compared as a number. Otherwise PHP 8 would compare it with [[min]] and [[max]] as a string.
+     * @param mixed $value the value that passed the number pattern check.
+     * @return mixed the value to be compared.
+     */
+    private function normalizeForComparison($value)
+    {
+        return is_string($value) ? StringHelper::normalizeNumber($value) : $value;
     }
 
     /**
