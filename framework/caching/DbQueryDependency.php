@@ -9,6 +9,7 @@
 namespace yii\caching;
 
 use yii\base\InvalidConfigException;
+use yii\db\Connection;
 use yii\db\QueryInterface;
 use yii\di\Instance;
 
@@ -98,6 +99,26 @@ class DbQueryDependency extends Dependency
      * @param mixed $db connection.
      * @return mixed query result.
      */
+    /**
+     * {@inheritdoc}
+     *
+     * A [[Connection]] object in [[db]] is represented by its object ID, because its state changes while it is used
+     * (e.g. the cache of quoted table and column names), which would change the hash.
+     * @since 2.0.56
+     */
+    protected function generateReusableHash()
+    {
+        $db = $this->db;
+        if ($db instanceof Connection) {
+            $this->db = [Connection::class, spl_object_id($db)];
+        }
+        try {
+            return parent::generateReusableHash();
+        } finally {
+            $this->db = $db;
+        }
+    }
+
     private function executeQuery($query, $db)
     {
         if ($this->method === null) {

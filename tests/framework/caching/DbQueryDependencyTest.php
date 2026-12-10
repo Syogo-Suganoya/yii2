@@ -10,6 +10,7 @@ namespace yiiunit\framework\caching;
 
 use yii\caching\ArrayCache;
 use yii\caching\DbQueryDependency;
+use yii\caching\Dependency;
 use yii\db\Query;
 use yiiunit\framework\db\DatabaseTestCase;
 
@@ -133,5 +134,53 @@ class DbQueryDependencyTest extends DatabaseTestCase
         $db->createCommand()->delete('dependency_item')->execute();
 
         $this->assertTrue($dependency->isChanged($cache));
+    }
+
+    public function testReusableWithConnectionObject(): void
+    {
+        $db = $this->getConnection(false);
+        $cache = new ArrayCache();
+        $calls = new \stdClass();
+        $calls->count = 0;
+        $createDependency = static function ($db) use ($calls): DbQueryDependency {
+            return new DbQueryDependency([
+                'db' => $db,
+                'query' => (new Query())->select(['id'])->from('dependency_item')->orderBy(['id' => SORT_DESC]),
+                'method' => static function (Query $query, $db) use ($calls) {
+                    $calls->count++;
+                    return $query->scalar($db);
+                },
+                'reusable' => true,
+            ]);
+        };
+
+        $dependency = $createDependency($db);
+        $dependency->evaluateDependency($cache);
+        $this->assertSame(1, $calls->count);
+
+        // using the connection changes its state (quoted names cache, query cache info)
+        $db->quoteTableName('{{%other_table}}');
+        $db->quoteColumnName('other_column');
+        (new Query())->from('dependency_item')->where(['value' => 'initial'])->all($db);
+        $db->cache(static function ($db) {
+            return (new Query())->from('dependency_item')->all($db);
+        });
+
+        $dependency2 = $createDependency($db);
+        $dependency2->evaluateDependency($cache);
+        $this->assertSame(1, $calls->count, 'reusable dependency data should be generated only once for the same connection');
+        $this->assertSame($dependency->data, $dependency2->data);
+        $this->assertFalse($dependency->isChanged($cache));
+        $this->assertSame(1, $calls->count);
+
+        // another connection object does not reuse the data
+        $createDependency(clone $db)->evaluateDependency($cache);
+        $this->assertSame(2, $calls->count);
+    }
+
+    protected function tearDown(): void
+    {
+        Dependency::resetReusableData();
+        parent::tearDown();
     }
 }
