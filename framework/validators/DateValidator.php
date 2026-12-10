@@ -442,6 +442,7 @@ class DateValidator extends Validator
      */
     private function parseDateValuePHP($value, $format)
     {
+        $format = $this->expandPhpDateFormat($format);
         $hasTimeInfo = strpbrk($format, 'HhGgisU') !== false;
         // if no time was provided in the format string set timezone to default one to match yii\i18n\Formatter::formatDateTimeValue()
         $timezone = $hasTimeInfo ? $this->timeZone : $this->defaultTimeZone;
@@ -457,6 +458,27 @@ class DateValidator extends Validator
         }
 
         return $date->getTimestamp();
+    }
+
+    /**
+     * Replaces the format characters `c` (ISO 8601 date) and `r` (RFC 2822 date) with the formats they stand for,
+     * because `DateTime::createFromFormat()` does not support them.
+     * Escaped characters (e.g. `\c`) are not replaced.
+     * @param string $format PHP date format
+     * @return string
+     */
+    private function expandPhpDateFormat($format)
+    {
+        return preg_replace_callback('/\\\\.|[cr]/s', static function ($matches) {
+            switch ($matches[0]) {
+                case 'c':
+                    return 'Y-m-d\\TH:i:sP';
+                case 'r':
+                    return 'D, d M Y H:i:s O';
+                default:
+                    return $matches[0];
+            }
+        }, $format);
     }
 
     /**

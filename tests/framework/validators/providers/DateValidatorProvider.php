@@ -81,6 +81,31 @@ final class DateValidatorProvider
     }
 
     /**
+     * Provides values for the `php:` formats `c` (ISO 8601 date) and `r` (RFC 2822 date), which
+     * `DateTime::createFromFormat()` does not support, with the expected timestamp (`null` when the value is invalid)
+     * and the `strictDateFormat` value.
+     *
+     * @phpstan-return array<string, array{string, string, int|null, bool}>
+     */
+    public static function phpIsoAndRfcDateFormats(): array
+    {
+        return [
+            'c' => ['php:c', '2004-02-12T15:19:21+00:00', 1_076_599_161, false],
+            'c with offset' => ['php:c', '2004-02-12T17:19:21+02:00', 1_076_599_161, false],
+            'c with offset without colon' => ['php:c', '2004-02-12T15:19:21+0000', 1_076_599_161, false],
+            'c strict' => ['php:c', '2004-02-12T15:19:21+00:00', 1_076_599_161, true],
+            'c strict with offset without colon' => ['php:c', '2004-02-12T15:19:21+0000', null, true],
+            'c date only' => ['php:c', '2004-02-12', null, false],
+            'r' => ['php:r', 'Thu, 12 Feb 2004 15:19:21 +0000', 1_076_599_161, false],
+            'r with offset' => ['php:r', 'Thu, 12 Feb 2004 17:19:21 +0200', 1_076_599_161, false],
+            'r strict' => ['php:r', 'Thu, 12 Feb 2004 15:19:21 +0000', 1_076_599_161, true],
+            'r with ISO 8601 date' => ['php:r', '2004-02-12T15:19:21+00:00', null, false],
+            'c in a format' => ['php:\D\a\t\e\: c', 'Date: 2004-02-12T15:19:21+00:00', 1_076_599_161, false],
+            'escaped c and r' => ['php:\c\r Y-m-d', 'cr 2004-02-12', 1_076_544_000, false],
+        ];
+    }
+
+    /**
      * Provides `timestampAttributeFormat` values with the expected timestamp for every pair of default and application
      * time zones.
      *
