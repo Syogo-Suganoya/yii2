@@ -803,8 +803,9 @@ class BaseHtml
     /**
      * Generates a drop-down list.
      * @param string $name the input name
-     * @param string|bool|array|null $selection the selected value(s). String/boolean for single or array for multiple
-     * selection(s).
+     * @param string|bool|array|\BackedEnum|null $selection the selected value(s). String/boolean for single or array for
+     * multiple selection(s).
+     * A backed enum case (PHP 8.1+) is compared by its value. This is available since version 2.0.56.
      * @param array $items the option data items. The array keys are option values, and the array values
      * are the corresponding option labels. The array can also be nested (i.e. some array values are arrays too).
      * For each sub-array, an option group will be generated whose label is the key associated with the sub-array.
@@ -861,8 +862,9 @@ class BaseHtml
     /**
      * Generates a list box.
      * @param string $name the input name
-     * @param string|bool|array|null $selection the selected value(s). String for single or array for multiple
+     * @param string|bool|array|\BackedEnum|null $selection the selected value(s). String for single or array for multiple
      * selection(s).
+     * A backed enum case (PHP 8.1+) is compared by its value. This is available since version 2.0.56.
      * @param array $items the option data items. The array keys are option values, and the array values
      * are the corresponding option labels. The array can also be nested (i.e. some array values are arrays too).
      * For each sub-array, an option group will be generated whose label is the key associated with the sub-array.
@@ -941,7 +943,9 @@ class BaseHtml
      * A checkbox list allows multiple selection, like [[listBox()]].
      * As a result, the corresponding submitted value is an array.
      * @param string $name the name attribute of each checkbox.
-     * @param string|array|null $selection the selected value(s). String for single or array for multiple selection(s).
+     * @param string|array|\BackedEnum|null $selection the selected value(s). String for single or array for multiple
+     * selection(s).
+     * A backed enum case (PHP 8.1+) is compared by its value. This is available since version 2.0.56.
      * @param array $items the data item used to generate the checkboxes.
      * The array keys are the checkbox values, while the array values are the corresponding labels.
      * @param array $options options (name => config) for the checkbox list container tag.
@@ -979,6 +983,7 @@ class BaseHtml
         if (substr($name, -2) !== '[]') {
             $name .= '[]';
         }
+        $selection = self::normalizeEnumSelection($selection);
         if (ArrayHelper::isTraversable($selection)) {
             $selection = array_map('strval', ArrayHelper::toArray($selection));
         }
@@ -1034,7 +1039,9 @@ class BaseHtml
      * Generates a list of radio buttons.
      * A radio button list is like a checkbox list, except that it only allows single selection.
      * @param string $name the name attribute of each radio button.
-     * @param string|array|null $selection the selected value(s). String for single or array for multiple selection(s).
+     * @param string|array|\BackedEnum|null $selection the selected value(s). String for single or array for multiple
+     * selection(s).
+     * A backed enum case (PHP 8.1+) is compared by its value. This is available since version 2.0.56.
      * @param array $items the data item used to generate the radio buttons.
      * The array keys are the radio button values, while the array values are the corresponding labels.
      * @param array $options options (name => config) for the radio button list container tag.
@@ -1069,6 +1076,7 @@ class BaseHtml
      */
     public static function radioList($name, $selection = null, $items = [], $options = [])
     {
+        $selection = self::normalizeEnumSelection($selection);
         if (ArrayHelper::isTraversable($selection)) {
             $selection = array_map('strval', ArrayHelper::toArray($selection));
         }
@@ -1873,8 +1881,9 @@ class BaseHtml
 
     /**
      * Renders the option tags that can be used by [[dropDownList()]] and [[listBox()]].
-     * @param string|array|bool|null $selection the selected value(s). String/boolean for single or array for multiple
-     * selection(s).
+     * @param string|array|bool|\BackedEnum|null $selection the selected value(s). String/boolean for single or array for
+     * multiple selection(s).
+     * A backed enum case (PHP 8.1+) is compared by its value. This is available since version 2.0.56.
      * @param array $items the option data items. The array keys are option values, and the array values
      * are the corresponding option labels. The array can also be nested (i.e. some array values are arrays too).
      * For each sub-array, an option group will be generated whose label is the key associated with the sub-array.
@@ -1891,6 +1900,7 @@ class BaseHtml
      */
     public static function renderSelectOptions($selection, $items, &$tagOptions = [])
     {
+        $selection = self::normalizeEnumSelection($selection);
         if (ArrayHelper::isTraversable($selection)) {
             $normalizedSelection = [];
             foreach (ArrayHelper::toArray($selection) as $selectionItem) {
@@ -2090,6 +2100,28 @@ class BaseHtml
      * @return array merge result.
      * @see addCssClass()
      */
+    /**
+     * Replaces the backed enum cases in the selection of a list (a single value or the items of an array) with their
+     * values, so that they can be compared with the item keys.
+     * @param mixed $selection the selected value(s)
+     * @return mixed
+     */
+    private static function normalizeEnumSelection($selection)
+    {
+        if ($selection instanceof \BackedEnum) {
+            return $selection->value;
+        }
+        if (is_array($selection)) {
+            foreach ($selection as $key => $item) {
+                if ($item instanceof \BackedEnum) {
+                    $selection[$key] = $item->value;
+                }
+            }
+        }
+
+        return $selection;
+    }
+
     private static function mergeCssClasses(array $existingClasses, array $additionalClasses)
     {
         foreach ($additionalClasses as $key => $class) {
