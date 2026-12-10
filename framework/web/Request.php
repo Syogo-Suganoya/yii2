@@ -609,14 +609,9 @@ class Request extends \yii\base\Request
             }
 
             $rawContentType = $this->getContentType();
-            if (($pos = strpos((string)$rawContentType, ';')) !== false) {
-                // e.g. text/html; charset=UTF-8
-                $contentType = substr($rawContentType, 0, $pos);
-            } else {
-                $contentType = $rawContentType;
-            }
+            $contentType = $this->findParserContentType($rawContentType);
 
-            if (isset($this->parsers[$contentType])) {
+            if ($contentType !== null) {
                 $parser = Yii::createObject($this->parsers[$contentType]);
                 if (!($parser instanceof RequestParserInterface)) {
                     throw new InvalidConfigException("The '$contentType' request parser is invalid. It must implement the yii\\web\\RequestParserInterface.");
@@ -638,6 +633,39 @@ class Request extends \yii\base\Request
         }
 
         return $this->_bodyParams;
+    }
+
+    /**
+     * Returns the key of [[parsers]] that matches the media type of the given `Content-Type` header value.
+     *
+     * The parameters (e.g. `; charset=UTF-8`) and the whitespace around the media type are ignored, and the media type
+     * is compared case-insensitively, as defined in [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#section-8.3.1).
+     * The `*` fallback key is not matched here.
+     *
+     * @param string $rawContentType the `Content-Type` header value, e.g. `application/json ; charset=UTF-8`.
+     * @return string|null the matching key of [[parsers]], or `null` if there is none.
+     */
+    private function findParserContentType($rawContentType)
+    {
+        $contentType = (string)$rawContentType;
+        if (($pos = strpos($contentType, ';')) !== false) {
+            // e.g. text/html; charset=UTF-8
+            $contentType = substr($contentType, 0, $pos);
+        }
+        $contentType = trim($contentType, " \t");
+        if ($contentType === '' || $contentType === '*') {
+            return null;
+        }
+        if (isset($this->parsers[$contentType])) {
+            return $contentType;
+        }
+        foreach ($this->parsers as $key => $config) {
+            if (strcasecmp((string)$key, $contentType) === 0) {
+                return $key;
+            }
+        }
+
+        return null;
     }
 
     /**

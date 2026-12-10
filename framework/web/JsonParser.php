@@ -49,7 +49,7 @@ class JsonParser implements RequestParserInterface
     public function parse($rawBody, $contentType)
     {
         // converts JSONP to JSON
-        if (strpos($contentType, 'application/javascript') !== false) {
+        if (stripos($contentType, 'application/javascript') !== false) {
             $rawBody = preg_filter('/(^[^{]+|[^}]+$)/', '', $rawBody);
         }
 

@@ -1175,6 +1175,13 @@ class RequestTest extends TestCase
             'json' => ['application/json', '{"foo":"bar","baz":1}', ['foo' => 'bar', 'baz' => 1]],
             'jsonp' => ['application/javascript', 'parseResponse({"foo":"bar","baz":1});', ['foo' => 'bar', 'baz' => 1]],
             'get' => ['application/x-www-form-urlencoded', 'foo=bar&baz=1', ['foo' => 'bar', 'baz' => '1']],
+            'json with parameter' => ['application/json; charset=UTF-8', '{"foo":"bar","baz":1}', ['foo' => 'bar', 'baz' => 1]],
+            'json with space before semicolon' => ['application/json ; charset=UTF-8', '{"foo":"bar","baz":1}', ['foo' => 'bar', 'baz' => 1]],
+            'json with tab before semicolon' => ["application/json\t;charset=UTF-8", '{"foo":"bar","baz":1}', ['foo' => 'bar', 'baz' => 1]],
+            'json with leading space' => [' application/json', '{"foo":"bar","baz":1}', ['foo' => 'bar', 'baz' => 1]],
+            'json in upper case' => ['APPLICATION/JSON', '{"foo":"bar","baz":1}', ['foo' => 'bar', 'baz' => 1]],
+            'json in mixed case with parameter' => ['Application/Json; charset=utf-8', '{"foo":"bar","baz":1}', ['foo' => 'bar', 'baz' => 1]],
+            'jsonp in mixed case' => ['Application/JavaScript', 'parseResponse({"foo":"bar","baz":1});', ['foo' => 'bar', 'baz' => 1]],
         ];
     }
 
@@ -1191,6 +1198,29 @@ class RequestTest extends TestCase
         ];
         $request->setRawBody($rawBody);
         $this->assertSame($expected, $request->getBodyParams());
+    }
+
+    public function testGetBodyParamsMatchesParserKeyCaseInsensitively(): void
+    {
+        $_SERVER['CONTENT_TYPE'] = 'application/json; charset=UTF-8';
+        $request = new Request();
+        $request->parsers = [
+            'Application/JSON' => 'yii\web\JsonParser',
+        ];
+        $request->setRawBody('{"foo":"bar"}');
+        $this->assertSame(['foo' => 'bar'], $request->getBodyParams());
+    }
+
+    public function testGetBodyParamsUsesFallbackParserWhenNoParserMatches(): void
+    {
+        $_SERVER['CONTENT_TYPE'] = 'text/plain ; charset=UTF-8';
+        $request = new Request();
+        $request->parsers = [
+            'application/json' => 'yii\web\MultipartFormDataParser',
+            '*' => 'yii\web\JsonParser',
+        ];
+        $request->setRawBody('{"foo":"bar"}');
+        $this->assertSame(['foo' => 'bar'], $request->getBodyParams());
     }
 
     public static function trustedHostAndInjectedXForwardedForDataProvider(): array
