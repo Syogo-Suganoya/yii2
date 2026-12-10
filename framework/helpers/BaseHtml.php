@@ -2026,15 +2026,18 @@ class BaseHtml
                         }
                     }
                 } elseif ($name === 'class') {
+                    $value = array_filter($value, function ($class) {
+                        return !self::isEmptyCssClass($class);
+                    });
                     if (empty($value)) {
                         continue;
                     }
                     if (static::$normalizeClassAttribute === true && count($value) > 1) {
                         // removes duplicate classes
-                        $value = explode(' ', implode(' ', $value));
+                        $value = preg_split('/\s+/', implode(' ', $value), -1, PREG_SPLIT_NO_EMPTY);
                         $value = array_unique($value);
                     }
-                    $html .= " $name=\"" . static::encode(implode(' ', array_filter($value))) . '"';
+                    $html .= " $name=\"" . static::encode(implode(' ', $value)) . '"';
                 } elseif ($name === 'style') {
                     if (empty($value)) {
                         continue;
@@ -2093,7 +2096,10 @@ class BaseHtml
     private static function mergeCssClasses(array $existingClasses, array $additionalClasses)
     {
         foreach ($additionalClasses as $key => $class) {
-            if (is_int($key) && !in_array($class, $existingClasses)) {
+            if (self::isEmptyCssClass($class)) {
+                continue;
+            }
+            if (is_int($key) && !self::hasCssClass($existingClasses, $class)) {
                 $existingClasses[] = $class;
             } elseif (!isset($existingClasses[$key])) {
                 $existingClasses[$key] = $class;
@@ -2101,6 +2107,38 @@ class BaseHtml
         }
 
         return static::$normalizeClassAttribute ? array_unique($existingClasses) : $existingClasses;
+    }
+
+    /**
+     * Checks whether the given value does not contain a CSS class.
+     * `null`, `true`, `false` and strings that contain only whitespace are not CSS classes, while `0` and `'0'` are.
+     * @param mixed $class the value to be checked.
+     * @return bool whether the value does not contain a CSS class.
+     */
+    private static function isEmptyCssClass($class)
+    {
+        return $class === null || is_bool($class) || (is_scalar($class) && trim((string) $class) === '');
+    }
+
+    /**
+     * Checks whether the CSS classes contain the given class.
+     * The classes are compared as strings, so that e.g. `0` does not match `'base'` on PHP 7, and `1` matches `'1'`.
+     * @param array $classes the CSS classes.
+     * @param mixed $class the CSS class to be found.
+     * @return bool whether the class is found.
+     */
+    private static function hasCssClass(array $classes, $class)
+    {
+        if (!is_scalar($class)) {
+            return in_array($class, $classes, true);
+        }
+        foreach ($classes as $existingClass) {
+            if (is_scalar($existingClass) && (string) $existingClass === (string) $class) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

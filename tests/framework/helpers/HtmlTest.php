@@ -1338,6 +1338,58 @@ EOD;
         $this->assertEquals(['persistent' => 'test1', 'additional' => 'test2'], $options['class']);
     }
 
+    public static function emptyAndFalsyCssClassProvider(): array
+    {
+        return [
+            'null' => [null, ''],
+            'false' => [false, ''],
+            'true' => [true, ''],
+            'empty string' => ['', ''],
+            'whitespace' => [" \t", ''],
+            'string zero' => ['0', ' 0'],
+            'int zero' => [0, ' 0'],
+            'int one' => [1, ' 1'],
+        ];
+    }
+
+    /**
+     * @dataProvider emptyAndFalsyCssClassProvider
+     * @param mixed $class
+     * @param string $expectedSuffix
+     */
+    public function testAddCssClassWithEmptyAndFalsyValues($class, $expectedSuffix): void
+    {
+        $expected = '<div class="base' . $expectedSuffix . '"></div>';
+
+        $options = ['class' => 'base'];
+        Html::addCssClass($options, $class);
+        $this->assertSame($expected, Html::tag('div', '', $options), 'string class, value');
+
+        $options = ['class' => 'base'];
+        Html::addCssClass($options, [$class]);
+        $this->assertSame($expected, Html::tag('div', '', $options), 'string class, value in array');
+
+        $options = ['class' => ['base']];
+        Html::addCssClass($options, $class);
+        $this->assertSame($expected, Html::tag('div', '', $options), 'array class, value');
+
+        $options = [];
+        Html::addCssClass($options, ['base', $class]);
+        $this->assertSame($expected, Html::tag('div', '', $options), 'no class, value in array');
+    }
+
+    public function testRenderTagAttributesWithEmptyAndFalsyCssClasses(): void
+    {
+        $this->assertSame(' class="first 0 second"', Html::renderTagAttributes(['class' => ['first', 0, ' ', true, 'second', false]]));
+        $this->assertSame('', Html::renderTagAttributes(['class' => [null, '', ' ', false]]));
+        Html::$normalizeClassAttribute = true;
+        try {
+            $this->assertSame(' class="first second"', Html::renderTagAttributes(['class' => ['first  second', ' first']]));
+        } finally {
+            Html::$normalizeClassAttribute = false;
+        }
+    }
+
     public function testRemoveCssClass(): void
     {
         $options = ['class' => 'test test2 test3'];
