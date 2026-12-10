@@ -82,8 +82,10 @@ than adding other filters described above, because the CORS filter has to be app
 and thus needs a slightly different approach compared to other filters. Also authentication has to be disabled for the
 [CORS Preflight requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS#preflighted_requests)
 so that a browser can safely determine whether a request can be made beforehand without the need for sending
-authentication credentials. The following shows the code that is needed to add the [[yii\filters\Cors]] filter
-to an existing controller that extends from [[yii\rest\ActiveController]]:
+authentication credentials. The CORS filter does this by itself: it responds to a preflight request (an `OPTIONS` request
+with the `Access-Control-Request-Method` header) with the CORS headers and stops further processing, so the
+authentication filter added after it is not run for such requests. The following shows the code that is needed to add
+the [[yii\filters\Cors]] filter to an existing controller that extends from [[yii\rest\ActiveController]]:
 
 ```php
 use yii\filters\auth\HttpBasicAuth;
@@ -101,14 +103,19 @@ public function behaviors()
         'class' => \yii\filters\Cors::class,
     ];
     
-    // re-add authentication filter
+    // re-add authentication filter, after the CORS filter
     $behaviors['authenticator'] = $auth;
-    // avoid authentication on CORS-pre-flight requests (HTTP OPTIONS method)
+    // avoid authentication for the `options` action, which yii\rest\UrlRule uses for the other OPTIONS requests
     $behaviors['authenticator']['except'] = ['options'];
 
     return $behaviors;
 }
 ```
+
+> Note: `except` lists action IDs, not HTTP methods. `['options']` excludes the `options` action (see
+  [[yii\rest\OptionsAction]]) from authentication, so that `OPTIONS` requests that are not CORS preflight requests can
+  get the allowed methods without credentials. It is not needed for the CORS preflight requests, and it has no effect
+  if `OPTIONS` requests are not routed to an action with this ID.
 
 
 ## Extending `ActiveController` <span id="extending-active-controller"></span>
