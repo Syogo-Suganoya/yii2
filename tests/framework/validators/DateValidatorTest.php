@@ -1152,6 +1152,35 @@ class DateValidatorTest extends TestCase
         $this->assertEquals($value, $model->attr_date);
     }
 
+    /**
+     * @dataProvider \yiiunit\framework\validators\providers\DateValidatorProvider::phpIsoAndRfcDateFormats
+     */
+    public function testPhpIsoAndRfcDateFormats(string $format, string $value, ?int $expected, bool $strictDateFormat): void
+    {
+        $this->mockApplication([
+            'timeZone' => 'Europe/Berlin',
+            'language' => 'en-US',
+        ]);
+
+        $validator = new DateValidator([
+            'format' => $format,
+            'type' => DateValidator::TYPE_DATETIME,
+            'strictDateFormat' => $strictDateFormat,
+            'timestampAttribute' => 'attr_timestamp',
+        ]);
+        $model = new FakedValidationModel();
+        $model->attr_date = $value;
+        $validator->validateAttribute($model, 'attr_date');
+
+        if ($expected === null) {
+            $this->assertTrue($model->hasErrors('attr_date'));
+            $this->assertNull($model->attr_timestamp);
+        } else {
+            $this->assertFalse($model->hasErrors('attr_date'), implode(', ', $model->getErrors('attr_date')));
+            $this->assertSame($expected, $model->attr_timestamp);
+        }
+    }
+
     public function testInitTakesTimeFormatFromFormatter(): void
     {
         $this->mockApplication([
