@@ -103,6 +103,11 @@ Upgrade from Yii 2.0.55
   stream-wrapper scheme (such as `php://`) with `yii\base\InvalidArgumentException`, unless they are listed in
   `fileMap`. The check runs when messages are loaded, before `getMessageFilePath()` is called, so it also applies to
   subclasses that override `getMessageFilePath()`, and such overrides receive only categories that passed it.
+* `yii\caching\Cache::buildKey()` now handles an integer key as its string representation, so `11` and `'11'` give
+  the same cache key (PHP converts numeric string keys of the arrays passed to `multiSet()` and `multiAdd()` to
+  integers, so these items could not be read with the original string keys). The cache key built from an integer
+  key changes, so the values stored with integer keys by the previous version are not found after the upgrade and
+  are generated again. If you override `buildKey()`, check whether it relies on the type of the key.
 
 Upgrade from Yii 2.0.53
 -----------------------
