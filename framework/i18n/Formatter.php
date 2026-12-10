@@ -875,7 +875,7 @@ class Formatter extends Component
         }
         try {
             if (is_numeric($value)) { // process as unix timestamp, which is always in UTC
-                $timestamp = new DateTime('@' . (int) $value, new DateTimeZone('UTC'));
+                $timestamp = $this->createDateTimeFromTimestamp($value);
                 return $checkDateTimeInfo ? [$timestamp, true, true] : $timestamp;
             }
             if (
@@ -916,6 +916,44 @@ class Formatter extends Component
             throw new InvalidArgumentException("'$value' is not a valid date time value: " . $e->getMessage()
                 . "\n" . print_r(DateTime::getLastErrors(), true), $e->getCode(), $e);
         }
+    }
+
+    /**
+     * Creates a DateTime object in UTC from a numeric UNIX timestamp.
+     * The fractional part of the timestamp (e.g. `'1539770576.2434'`) is kept up to microseconds.
+     * @param int|float|string $value the numeric UNIX timestamp
+     * @return DateTime
+     */
+    private function createDateTimeFromTimestamp($value)
+    {
+        $utc = new DateTimeZone('UTC');
+        $seconds = null;
+        $microseconds = 0;
+        if (is_string($value) && preg_match('/^\s*([+-]?)(\d*)\.(\d+)\s*$/', $value, $matches)) {
+            // a numeric string is split without converting it to float, so no precision is lost
+            $seconds = (int) ($matches[2] === '' ? '0' : $matches[2]);
+            $microseconds = (int) substr(str_pad($matches[3], 6, '0'), 0, 6);
+            if ($matches[1] === '-') {
+                // -1.5 is -2 seconds + 0.5 second
+                $seconds = -$seconds;
+                if ($microseconds > 0) {
+                    $seconds--;
+                    $microseconds = 1000000 - $microseconds;
+                }
+            }
+        } elseif (is_float($value) && is_finite($value) && floor($value) != $value) {
+            $seconds = (int) floor($value);
+            $microseconds = (int) round(($value - floor($value)) * 1000000);
+            if ($microseconds === 1000000) {
+                $seconds++;
+                $microseconds = 0;
+            }
+        }
+        if ($seconds === null || $microseconds === 0) {
+            return new DateTime('@' . ($seconds === null ? (int) $value : $seconds), $utc);
+        }
+
+        return DateTime::createFromFormat('U.u', sprintf('%d.%06d', $seconds, $microseconds), $utc);
     }
 
     /**

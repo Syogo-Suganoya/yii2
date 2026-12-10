@@ -875,4 +875,54 @@ class FormatterDateTest extends TestCase
         $this->formatter->timeZone = 'Europe/Berlin';
         $this->assertEquals('1924-08-17 01:00:00+0100', $this->formatter->asDateTime($timeStamp, 'yyyy-MM-dd HH:mm:ssZ'));
     }
+
+    /**
+     * @return array<string, array{int|float|string, string}>
+     */
+    public static function fractionalUnixTimestamps(): array
+    {
+        return [
+            'string' => ['1539770576.2434', '2018-10-17 10:02:56.243400'],
+            'float' => [1539770576.2434, '2018-10-17 10:02:56.243400'],
+            'string, half second' => ['1539770576.5', '2018-10-17 10:02:56.500000'],
+            'string, more than 6 digits' => ['1539770576.123456789', '2018-10-17 10:02:56.123456'],
+            'string, zero fraction' => ['1539770576.0', '2018-10-17 10:02:56.000000'],
+            'string, without integer part' => ['.25', '1970-01-01 00:00:00.250000'],
+            'negative string' => ['-1.5', '1969-12-31 23:59:58.500000'],
+            'negative float' => [-1.5, '1969-12-31 23:59:58.500000'],
+            'negative string, less than a second' => ['-0.25', '1969-12-31 23:59:59.750000'],
+            'float rounded up to the next second' => [1539770576.9999999, '2018-10-17 10:02:57.000000'],
+            'integer' => [1539770576, '2018-10-17 10:02:56.000000'],
+            'integer string' => ['1539770576', '2018-10-17 10:02:56.000000'],
+        ];
+    }
+
+    /**
+     * @dataProvider fractionalUnixTimestamps
+     * @param int|float|string $value
+     */
+    public function testInputFractionalUnixTimestamp($value, string $expected): void
+    {
+        $this->formatter->timeZone = 'UTC';
+        $this->assertSame($expected, $this->formatter->asDatetime($value, 'php:Y-m-d H:i:s.u'));
+    }
+
+    public function testIntlInputFractionalUnixTimestamp(): void
+    {
+        $this->formatter->timeZone = 'UTC';
+        $this->assertSame('2018-10-17 10:02:56.243', $this->formatter->asDatetime('1539770576.2434', 'yyyy-MM-dd HH:mm:ss.SSS'));
+        // the example of the issue: `A` is the milliseconds in day
+        $this->assertSame('17.10, 10:02:56.36176243', $this->formatter->asDatetime('1539770576.2434', 'd.MM, H:mm:ss.A'));
+        $this->assertSame('1969-12-31 23:59:58.500', $this->formatter->asDatetime(-1.5, 'yyyy-MM-dd HH:mm:ss.SSS'));
+
+        $this->formatter->timeZone = 'Europe/Berlin';
+        $this->assertSame('2018-10-17 12:02:56.243', $this->formatter->asDatetime('1539770576.2434', 'yyyy-MM-dd HH:mm:ss.SSS'));
+    }
+
+    public function testFractionalUnixTimestampAsTimestamp(): void
+    {
+        // the timestamp is still an integer (the fractional part is dropped, as before)
+        $this->assertSame('1539770576', $this->formatter->asTimestamp('1539770576.2434'));
+        $this->assertSame('-2', $this->formatter->asTimestamp('-1.5'));
+    }
 }
