@@ -277,6 +277,18 @@ Below is a summary of the available cache dependencies:
 - [[yii\caching\TagDependency]]: associates a cached data item with one or multiple tags. You may invalidate
   the cached data items with the specified tag(s) by calling [[yii\caching\TagDependency::invalidate()]].
 
+> Note: A dependency object is serialized and stored in the cache together with the cached data, so all its
+  properties must be serializable. Anonymous functions (closures) cannot be used, e.g. as
+  [[yii\caching\CallbackDependency::$callback]], as [[yii\caching\DbQueryDependency::$method]] or in the query of
+  [[yii\caching\DbQueryDependency::$query]]; otherwise storing the data fails with the
+  "Serialization of 'Closure' is not allowed" exception. Use a function name or a static method instead:
+>
+> ```php
+> $dependency = new \yii\caching\CallbackDependency([
+>     'callback' => [Post::class, 'getLastModified'], // not function () { ... }
+> ]);
+> ```
+
 > Note: Avoid using [[yii\caching\Cache::exists()|exists()]] method along with dependencies. It does not check whether
   the dependency associated with the cached data, if there is any, has changed. So a call to
   [[yii\caching\Cache::get()|get()]] may return `false` while [[yii\caching\Cache::exists()|exists()]] returns `true`.

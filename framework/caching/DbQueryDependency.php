@@ -39,6 +39,9 @@ class DbQueryDependency extends Dependency
     /**
      * @var QueryInterface the query which result is used to determine if the dependency has been changed.
      * Actual query method to be invoked is determined by [[method]].
+     *
+     * The query is serialized and stored in the cache together with the dependency, so it must not contain
+     * anonymous functions, e.g. passed to [[QueryInterface::indexBy()|indexBy()]].
      */
     public $query;
     /**
@@ -47,13 +50,17 @@ class DbQueryDependency extends Dependency
      * If specified as a string an own query method with such name will be invoked, passing [[db]] value as its
      * first argument. For example: `exists`, `all`.
      *
-     * This field can be specified as a PHP callback of following signature:
+     * This field can also be specified as a PHP callable of the following signature:
      *
      * ```
-     * function (QueryInterface $query, mixed $db) {
-     *     //return mixed;
+     * public static function myMethod(QueryInterface $query, mixed $db)
+     * {
+     *     // return mixed;
      * }
      * ```
+     *
+     * For example, `[MyClass::class, 'myMethod']`. An anonymous function cannot be used here, because the dependency
+     * is serialized and stored in the cache (see [[Dependency]]).
      *
      * If not set - [[QueryInterface::one()]] will be used.
      */
