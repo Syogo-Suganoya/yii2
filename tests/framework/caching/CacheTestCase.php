@@ -250,6 +250,29 @@ abstract class CacheTestCase extends TestCase
         $this->assertEquals(13, $cache->get('add_test'));
     }
 
+    public function testNumericStringKeys(): void
+    {
+        $cache = $this->prepare();
+
+        // PHP converts the numeric string keys of these arrays to integers
+        $cache->multiSet(['11' => 'eleven', '22' => 'twenty-two']);
+        $this->assertSame(['11' => 'eleven', '22' => 'twenty-two'], $cache->multiGet(['11', '22']));
+        $this->assertSame('eleven', $cache->get('11'));
+        $this->assertSame('eleven', $cache->get(11));
+        $this->assertTrue($cache->exists('22'));
+
+        $cache->multiAdd(['33' => 'thirty-three']);
+        $this->assertSame('thirty-three', $cache->get('33'));
+
+        $cache->set(44, 'forty-four');
+        $this->assertSame('forty-four', $cache->get('44'));
+        $this->assertTrue($cache->delete('44'));
+        $this->assertFalse($cache->get(44));
+
+        $this->assertSame($cache->buildKey('11'), $cache->buildKey(11));
+        $this->assertSame($cache->buildKey('-1'), $cache->buildKey(-1));
+    }
+
     public function testDelete(): void
     {
         $cache = $this->prepare();
