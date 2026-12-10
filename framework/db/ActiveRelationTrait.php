@@ -364,29 +364,57 @@ trait ActiveRelationTrait
                             $primaryModels[$i][$j][$name] = isset($buckets[$key]) ? $buckets[$key] : [];
                         }
                     } elseif (!empty($primaryModel[$primaryName])) {
-                        $key = $this->getModelKey($primaryModel[$primaryName], $relation->link);
-                        $primaryModels[$i][$primaryName][$name] = isset($buckets[$key]) ? $buckets[$key] : [];
+                        $relatedModel = $primaryModel[$primaryName];
+                        $key = $this->getModelKey($relatedModel, $relation->link);
+                        $relatedModel[$name] = isset($buckets[$key]) ? $buckets[$key] : [];
+                        $this->setRelatedRecords($primaryModels, $i, $primaryName, $relatedModel);
                     }
                 }
             }
         } elseif ($this->multiple) {
             foreach ($primaryModels as $i => $primaryModel) {
-                foreach ($primaryModel[$primaryName] as $j => $m) {
+                $relatedModels = $primaryModel[$primaryName];
+                $changed = false;
+                foreach ($relatedModels as $j => $m) {
                     if ($m instanceof ActiveRecordInterface) {
                         $m->populateRelation($name, $primaryModel);
                     } else {
-                        $primaryModels[$i][$primaryName][$j][$name] = $primaryModel;
+                        $relatedModels[$j][$name] = $primaryModel;
+                        $changed = true;
                     }
+                }
+                if ($changed) {
+                    $this->setRelatedRecords($primaryModels, $i, $primaryName, $relatedModels);
                 }
             }
         } else {
             foreach ($primaryModels as $i => $primaryModel) {
-                if ($primaryModels[$i][$primaryName] instanceof ActiveRecordInterface) {
-                    $primaryModels[$i][$primaryName]->populateRelation($name, $primaryModel);
-                } elseif (!empty($primaryModels[$i][$primaryName])) {
-                    $primaryModels[$i][$primaryName][$name] = $primaryModel;
+                $relatedModel = $primaryModel[$primaryName];
+                if ($relatedModel instanceof ActiveRecordInterface) {
+                    $relatedModel->populateRelation($name, $primaryModel);
+                } elseif (!empty($relatedModel)) {
+                    $relatedModel[$name] = $primaryModel;
+                    $this->setRelatedRecords($primaryModels, $i, $primaryName, $relatedModel);
                 }
             }
+        }
+    }
+
+    /**
+     * Sets the related records of a primary model, which can be an Active Record or an array.
+     * Related records of an Active Record cannot be modified in place through array access (the relation is returned
+     * by value), so they are populated again.
+     * @param ActiveRecordInterface[]|array<array-key, array<string, mixed>> $primaryModels primary models
+     * @param int|string $i the index of the primary model
+     * @param string $name the relation name
+     * @param mixed $records the related records
+     */
+    private function setRelatedRecords(&$primaryModels, $i, $name, $records)
+    {
+        if ($primaryModels[$i] instanceof ActiveRecordInterface) {
+            $primaryModels[$i]->populateRelation($name, $records);
+        } else {
+            $primaryModels[$i][$name] = $records;
         }
     }
 

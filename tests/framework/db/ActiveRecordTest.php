@@ -1283,6 +1283,48 @@ abstract class ActiveRecordTest extends DatabaseTestCase
         $this->assertEquals($customer['id'], $orders2['customer2']['id']);
     }
 
+    /**
+     * Primary models are Active Records and the related records of an inverse relation are arrays.
+     */
+    public function testInverseOfWithRelatedRecordsAsArray(): void
+    {
+        $withAsArray = static function ($query): void {
+            $query->asArray();
+        };
+
+        // has-many relation, the inverse relation is has-one
+        $customer = Customer::find()->with(['orders2' => $withAsArray])->where(['id' => 1])->one();
+        $this->assertIsArray($customer->orders2[0]);
+        $this->assertSame($customer, $customer->orders2[0]['customer2']);
+
+        $customers = Customer::find()->with(['orders2' => $withAsArray])->where(['id' => [1, 2, 3]])->orderBy('id')->all();
+        $this->assertCount(2, $customers[1]->orders2);
+        $this->assertSame($customers[0], $customers[0]->orders2[0]['customer2']);
+        $this->assertSame($customers[1], $customers[1]->orders2[0]['customer2']);
+        $this->assertSame($customers[1], $customers[1]->orders2[1]['customer2']);
+        $this->assertSame([], $customers[2]->orders2);
+
+        // has-one relation, the inverse relation is has-many
+        $order = Order::find()->with(['customer2' => $withAsArray])->where(['id' => 1])->one();
+        $this->assertIsArray($order->customer2);
+        $this->assertSame([$order], $order->customer2['orders2']);
+
+        $orders = Order::find()->with(['customer2' => $withAsArray])->where(['id' => [1, 2, 3]])->orderBy('id')->all();
+        $this->assertSame([$orders[0]], $orders[0]->customer2['orders2']);
+        $this->assertSame([$orders[1], $orders[2]], $orders[1]->customer2['orders2']);
+        $this->assertSame([$orders[1], $orders[2]], $orders[2]->customer2['orders2']);
+
+        // has-one relation, the inverse relation is has-one
+        $customer = Customer::find()->with(['profileWithInverse' => $withAsArray])->where(['id' => 1])->one();
+        $this->assertIsArray($customer->profileWithInverse);
+        $this->assertSame($customer, $customer->profileWithInverse['customer']);
+
+        $customers = Customer::find()->with(['profileWithInverse' => $withAsArray])->where(['id' => [1, 2, 3]])->orderBy('id')->all();
+        $this->assertSame($customers[0], $customers[0]->profileWithInverse['customer']);
+        $this->assertNull($customers[1]->profileWithInverse);
+        $this->assertSame($customers[2], $customers[2]->profileWithInverse['customer']);
+    }
+
     public function testDefaultValues(): void
     {
         $model = new Type();

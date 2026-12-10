@@ -13,11 +13,18 @@ namespace yiiunit\data\ar;
  *
  * @property int $id
  * @property string $description
+ *
+ * @property-read Customer|null $customer
  */
 class Profile extends ActiveRecord
 {
     public static function tableName()
     {
         return 'profile';
+    }
+
+    public function getCustomer()
+    {
+        return $this->hasOne(Customer::class, ['profile_id' => 'id']);
     }
 }

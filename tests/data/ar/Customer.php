@@ -26,6 +26,7 @@ use yiiunit\framework\db\ActiveRecordTest;
  * @method static CustomerQuery findBySql($sql, $params = [])
  *
  * @property-read Profile $profile
+ * @property-read Profile|array<string, mixed>|null $profileWithInverse
  * @property-read Order[] $ordersPlain
  * @property-read Order[] $orders
  * @property-read Order[] $expensiveOrders
@@ -54,6 +55,11 @@ class Customer extends ActiveRecord
     public function getProfile()
     {
         return $this->hasOne(Profile::class, ['id' => 'profile_id']);
+    }
+
+    public function getProfileWithInverse()
+    {
+        return $this->hasOne(Profile::class, ['id' => 'profile_id'])->inverseOf('customer');
     }
 
     public function getOrdersPlain()
