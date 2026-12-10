@@ -14,6 +14,12 @@ namespace yii\caching;
  * Child classes should override its [[generateDependencyData()]] for generating
  * the actual dependency data.
  *
+ * A dependency object is serialized and stored in the cache together with the cached data, so all its properties
+ * must be serializable. In particular, anonymous functions (closures) and objects that contain them cannot be used,
+ * otherwise storing the data fails with the "Serialization of 'Closure' is not allowed" exception. Use a callable
+ * that refers to a function or a static method instead, e.g. `'myFunction'`, `[MyClass::class, 'myMethod']` or
+ * `'MyClass::myMethod'`.
+ *
  * For more details and usage information on Cache, see the [guide article on caching](guide:caching-overview).
  *
  * @author Qiang Xue <qiang.xue@gmail.com>
