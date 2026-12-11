@@ -134,12 +134,26 @@ class QueryBuilder extends \yii\db\QueryBuilder
 
     /**
      * Builds a SQL statement for dropping an index.
+     *
+     * If the index belongs to a unique constraint (for example, one created by a column with `UNIQUE`
+     * or by [[addUnique()]]), PostgreSQL does not allow dropping the index directly.
+     * In this case, a SQL statement for dropping the unique constraint is returned instead.
+     *
      * @param string $name the name of the index to be dropped. The name will be properly quoted by the method.
      * @param string $table the table whose index is to be dropped. The name will be properly quoted by the method.
      * @return string the SQL statement for dropping an index.
      */
     public function dropIndex($name, $table)
     {
+        $constraintName = ($pos = strrpos($name, '.')) !== false ? substr($name, $pos + 1) : $name;
+        /** @var Schema $schema */
+        $schema = $this->db->getSchema();
+        foreach ($schema->getTableUniques($table, true) as $unique) {
+            if ($unique->name === $constraintName) {
+                return $this->dropUnique($constraintName, $table);
+            }
+        }
+
         if (strpos($table, '.') !== false && strpos($name, '.') === false) {
             if (strpos($table, '{{') !== false) {
                 $table = preg_replace('/\\{\\{(.*?)\\}\\}/', '\1', $table);
