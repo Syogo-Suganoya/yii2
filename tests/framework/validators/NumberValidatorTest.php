@@ -611,7 +611,7 @@ class NumberValidatorTest extends TestCase
 
         $this->assertStringStartsWith('yii.validation.number(value, messages, {', $js);
         $this->assertStringEndsWith(
-            '}, typeof $form === "object" && typeof attribute === "object" ? $form.find(attribute.input).get(0) : undefined);',
+            '}, typeof $form === "object" && typeof attribute === "object" ? $form.find(attribute.input) : undefined);',
             $js
         );
     }

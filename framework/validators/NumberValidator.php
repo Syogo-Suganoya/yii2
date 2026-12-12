@@ -159,7 +159,7 @@ class NumberValidator extends Validator
         // Pass the input element, if available, so that a value the browser cannot parse
         // (e.g. "1e" in `<input type="number">`, which is returned as an empty value) is reported as invalid.
         return 'yii.validation.number(value, messages, ' . Json::htmlEncode($options)
-            . ', typeof $form === "object" && typeof attribute === "object" ? $form.find(attribute.input).get(0) : undefined);';
+            . ', typeof $form === "object" && typeof attribute === "object" ? $form.find(attribute.input) : undefined);';
     }
 
     /**
