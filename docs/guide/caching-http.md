@@ -125,14 +125,17 @@ header will be sent:
 Cache-Control: public, max-age=3600
 ```
 
-> Note: The `Cache-Control` header is sent only together with the `Last-Modified` or `ETag` header, that is, when
+> Note: `HttpCache` sends the `Cache-Control` header only when
   [[yii\filters\HttpCache::lastModified|lastModified]] or [[yii\filters\HttpCache::etagSeed|etagSeed]] is
-  configured. If neither of them is configured, `HttpCache` sends no headers. To send only a `Cache-Control` header,
-  set it on the response, for example in the action:
+  configured, even if the configured callback returns `null`. If neither of them is configured, `HttpCache` sends
+  no headers. To send only a `Cache-Control` header, set it on the response, for example in the action:
 >
 > ```php
 > Yii::$app->response->headers->set('Cache-Control', 'private, max-age=60');
 > ```
+>
+> If the page uses session, PHP also sends the `Expires` and `Pragma` headers. To prevent this, set the `cacheLimiter`
+> property of the `session` application component to an empty string.
 
 ## Session Cache Limiter <span id="session-cache-limiter"></span>
 
