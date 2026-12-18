@@ -11,6 +11,7 @@ Yii Framework 2 Change Log
 - Bug #21165: Fix `yii\validators\EmailValidator`, `UrlValidator`, `IpValidator` and `NumberValidator` accepting a value with a trailing newline: their patterns get the `D` modifier, so `$` matches only at the end of the string (lav45)
 - Bug #21164: Fix PHPDoc of `yii\data\Pagination::setPageSize()` and the `pageSize` property to allow `null` (XOzymandiasz)
 - Bug #21138: Fix `yii\validators\PunycodeAsset` throwing `module is not defined` during client-side IDN validation (NginxL, samdark)
+- Bug #13196: Fix `yii\db\pgsql\QueryBuilder::dropIndex()` failing to drop an index that belongs to a unique constraint, such as one created by a `UNIQUE` column or `addUnique()`, by dropping the constraint instead (Syogo-Suganoya)
 - Bug #21150: Fix `yii\web\AssetManager` ignoring the `only`, `except`, `beforeCopy` and `afterCopy` publish options when `linkAssets` is enabled, which published files excluded by these options (rob006)
 - Bug #21182: Fix `yii\helpers\FileHelper` patterns without wildcards also matching paths that have an extra `0` at the end (skybleak333)
 - Enh #21150: Add the `files` publish option to `yii\web\AssetManager::publish()` to publish only the listed files and directories of an asset bundle (rob006)
