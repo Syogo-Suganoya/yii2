@@ -188,4 +188,53 @@ PGSQL
 
         $this->assertSame(1, $db->createCommand()->delete('array_and_json_types')->execute());
     }
+
+    public static function dropIndexOfUniqueConstraintProvider(): array
+    {
+        return [
+            'unique column' => ['test_unique_drop_index', 'test_unique_drop_index_name_key', false, 'test_unique_drop_index_name_key'],
+            'addUnique()' => ['test_unique_drop_index', 'test_unique_drop_index_name_key', true, 'test_unique_drop_index_name_key'],
+            'schema-qualified table' => ['public.test_unique_drop_index', 'test_unique_drop_index_name_key', false, 'test_unique_drop_index_name_key'],
+            'schema-qualified index' => ['test_unique_drop_index', 'test_unique_drop_index_name_key', false, 'public.test_unique_drop_index_name_key'],
+        ];
+    }
+
+    /**
+     * @dataProvider dropIndexOfUniqueConstraintProvider
+     */
+    public function testDropIndexOfUniqueConstraint(string $tableName, string $constraintName, bool $addUnique, string $indexName): void
+    {
+        $db = $this->getConnection(false);
+        /** @var \yii\db\pgsql\Schema $schema */
+        $schema = $db->getSchema();
+
+        if ($schema->getTableSchema($tableName, true) !== null) {
+            $db->createCommand()->dropTable($tableName)->execute();
+        }
+
+        if ($addUnique) {
+            $db->createCommand()->createTable($tableName, ['id' => 'pk', 'name' => 'string(255)'])->execute();
+            $db->createCommand()->addUnique($constraintName, $tableName, 'name')->execute();
+        } else {
+            $db->createCommand()->createTable($tableName, [
+                'id' => 'pk',
+                'name' => $schema->createColumnSchemaBuilder('string', 255)->unique(),
+            ])->execute();
+        }
+
+        $uniques = $schema->getTableUniques($tableName, true);
+        $this->assertCount(1, $uniques);
+        $this->assertSame($constraintName, $uniques[0]->name);
+
+        $command = $db->createCommand()->dropIndex($indexName, $tableName);
+        $this->assertStringStartsWith('ALTER TABLE ', $command->getRawSql());
+        $this->assertStringEndsWith(' DROP CONSTRAINT "' . $constraintName . '"', $command->getRawSql());
+        $command->execute();
+
+        $this->assertEmpty($schema->getTableUniques($tableName, true));
+        $this->assertSame(['id'], $schema->getTableIndexes($tableName, true)[0]->columnNames);
+        $this->assertCount(1, $schema->getTableIndexes($tableName, true));
+
+        $db->createCommand()->dropTable($tableName)->execute();
+    }
 }
