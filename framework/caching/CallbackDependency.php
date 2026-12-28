@@ -22,6 +22,11 @@ class CallbackDependency extends Dependency
 {
     /**
      * @var callable the PHP callback that will be called to determine if the dependency has been changed.
+     *
+     * The callback is serialized and stored in the cache together with the dependency, so it must refer to a function
+     * or a static method, e.g. `'myFunction'`, `[MyClass::class, 'myMethod']` or `'MyClass::myMethod'`.
+     * An anonymous function cannot be used. A callable with an object, e.g. `[$object, 'myMethod']`, can only be used
+     * if the object can be serialized.
      */
     public $callback;
 
